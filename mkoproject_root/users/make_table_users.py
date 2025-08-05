@@ -2,7 +2,7 @@ import mysql.connector
 
 db_config = {
     'host' : 'localhost',
-    'user' : 'root',
+    'user' : 'flask_user',
     'password' : 'Knf_2291',
     'database' : 'mkoproject'
 }

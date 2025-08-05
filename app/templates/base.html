@@ -1,35 +1,68 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>My Project</title>
+    <title>MKOproject</title>
     <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='styles.css') }}">
 </head>
 <body>
-    <nav>
-        <ul>
-            <li><a href="{{ url_for('views.home') }}">Home</a></li>
-            {% if current_user.is_authenticated %}
-                <li><a href="{{ url_for('views.dashboard') }}">Dashboard</a></li>
-                {% if current_user.role == 'admin' %}
-                    <li><a href="{{ url_for('auth.register') }}">Register User</a></li>
+    <!-- Upper menu -->
+    <header>
+        <nav class="top-menu">
+            <ul>
+                <li><a href="{{ url_for('views.home') }}">Home</a></li>
+                {% if current_user.is_authenticated %}
+                    <li><a href="{{ url_for('views.dashboard') }}">Dashboard</a></li>
+                    {% if current_user.role == 'system_admin' %}
+                        <li><a href="{{ url_for('admin.manage_companies') }}">Manage Companies</a></li>
+                        <li><a href="{{ url_for('admin.manage_menu') }}">Manage Menu for Companies</a></li>
+                        <li><a href="{{ url_for('admin.manage_functionalities') }}">Manage Functionalities</a></li>
+                        <li><a href="{{ url_for('auth.register') }}">Register User</a></li>
+                    {% elif current_user.role == 'company_admin' %}
+                        <li><a href="{{ url_for('company.manage_data') }}">Manage Company Data</a></li>
+                        <li><a href="{{ url_for('company.manage_users') }}">Manage Company Users</a></li>
+                        <li><a href="{{ url_for('company.manage_user_menu') }}">Manage Users Menu</a></li>
+                    {% endif %}
+                    <li><a href="{{ url_for('auth.change_password') }}">Change Password</a></li>
+                    <li><a href="{{ url_for('auth.logout') }}">Logout</a></li>
+                {% else %}
+                    <li><a href="{{ url_for('auth.login') }}">Login</a></li>
                 {% endif %}
-                <li><a href="{{ url_for('auth.logout') }}">Logout</a></li>
-            {% else %}
-                <li><a href="{{ url_for('auth.login') }}">Login</a></li>
-            {% endif %}
-        </ul>
-    </nav>
-    <div>
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
+            </ul>
+        </nav>
+    </header>
+
+    <div class="layout">
+        <!-- Vertical menu -->
+        {% if menu_items %}
+        <aside class="vertical-menu">
+            <nav>
                 <ul>
-                    {% for category, message in messages %}
-                        <li class="{{ category }}">{{ message }}</li>
+                    {% for item in menu_items %}
+                    <li>
+                        {% if item.endpoint %}
+                            <a href="{{ url_for(item.endpoint) }}">{{ item.name }}</a>
+                        {% else %}
+                            <span>Invalid URL for {{ item.name }}</span>
+                        {% endif %}
+                    </li>
                     {% endfor %}
                 </ul>
-            {% endif %}
-        {% endwith %}
-        {% block content %}{% endblock %}
+            </nav>
+        </aside>
+        {% endif %}
+        <!-- Main content -->
+        <main>
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <ul class="flash-messages">
+                        {% for category, message in messages %}
+                            <li class="{{ category }}">{{ message }}</li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            {% endwith %}
+            {% block content %}{% endblock %}
+        </main>
     </div>
 </body>
 </html>

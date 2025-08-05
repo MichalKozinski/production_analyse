@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Manage Users for {{ current_user.username.split('@')[-1] }}</h1>
+
+<form method="POST">
+    <input type="hidden" name="action" value="add_user">
+    <label for="username_prefix">Username:</label>
+    <input type="text" id="username_prefix" name="username_prefix" placeholder="Enter username prefix">
+    <label for="role">Role:</label>
+    <select id="role" name="role">
+        <option value="employee">Employee</option>
+        <option value="manager">Manager</option>
+    </select>
+    <button type="submit">Add User</button>
+</form>
+
+<table>
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Username</th>
+            <th>Role</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for user in users %}
+        <tr>
+            <td>{{ user.id }}</td>
+            <td>{{ user.username }}</td>
+            <td>{{ user.role }}</td>
+            <td>{{ 'Yes' if user.is_active else 'No' }}</td>
+            <td>
+                <form method="post" style="display:inline;">
+                    <input type="hidden" name="user_id" value="{{ user.id }}">
+                    {% if user.is_active %}
+                    <input type="hidden" name="action" value="deactivate">
+                    <button type="submit">Deactivate</button>
+                    {% else %}
+                    <input type="hidden" name="action" value="activate">
+                    <button type="submit">Activate</button>
+                    {% endif %}
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

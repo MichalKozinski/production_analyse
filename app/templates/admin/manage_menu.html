@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<h1>Manage menu for companies</h1>
+
+<form method="POST" action="{{ url_for('admin.manage_menu') }}">
+    <label for="company">Choose company:</label>
+    <select name="company_id" id="company" required>
+        <option value="">-- Choose company --</option>
+        {% for company in companies %}
+            <option value="{{ company.CompanyID }}">{{ company.CompanyName }}</option>
+        {% endfor %}
+    </select>
+    <button type="button" id="checkFunctionalities" disabled>Check functionalities</button>
+
+    <div id="assignedFunctionalities">
+        <!-- Assigned functionalities will be displayed here -->
+    </div>
+
+    <fieldset id="availableFunctionalities">
+        <legend>Choose menu elements:</legend>
+        <!-- Available functionalities will be displayed here -->
+    </fieldset>
+
+    <button type="submit">Update menu</button>
+</form>
+
+<script>
+    document.getElementById('company').addEventListener('change', function() {
+        var companyId = this.value;
+        document.getElementById('checkFunctionalities').disabled = !companyId;
+    });
+
+    document.getElementById('checkFunctionalities').addEventListener('click', function() {
+        var companyId = document.getElementById('company').value;
+        if (companyId) {
+            fetch(`/admin/get_functionalities/${companyId}`)
+                .then(response => response.json())
+                .then(data => {
+                    // Update assigned functionalities
+                    var assignedDiv = document.getElementById('assignedFunctionalities');
+                    assignedDiv.innerHTML = '';
+                    if (data.assigned.length > 0) {
+                        var list = document.createElement('ul');
+                        data.assigned.forEach(function(func) {
+                            var listItem = document.createElement('li');
+                            listItem.textContent = `${func.name} (${func.type})`;
+                            list.appendChild(listItem);
+                        });
+                        assignedDiv.appendChild(list);
+                    } else {
+                        assignedDiv.textContent = 'No assigned functionalities.';
+                    }
+
+                    // Update available functionalities
+                    var availableFieldset = document.getElementById('availableFunctionalities');
+                    availableFieldset.innerHTML = '<legend>Choose menu items:</legend>';
+                    if (data.available.length > 0) {
+                        data.available.forEach(function(func) {
+                            var div = document.createElement('div');
+                            var checkbox = document.createElement('input');
+                            checkbox.type = 'checkbox';
+                            checkbox.id = 'menu_item_' + func.id;
+                            checkbox.name = 'menu_items';
+                            checkbox.value = func.id;
+                            var label = document.createElement('label');
+                            label.htmlFor = 'menu_item_' + func.id;
+                            label.textContent = `${func.name} (${func.type})`;
+                            div.appendChild(checkbox);
+                            div.appendChild(label);
+                            availableFieldset.appendChild(div);
+                        });
+                    } else {
+                        availableFieldset.textContent = 'No new available functionalities to choose.';
+                    }
+                })
+                .catch(error => console.error('Error:', error));
+        }
+    });
+</script>
+{% endblock %}

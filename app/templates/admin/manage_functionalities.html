@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<h1>Manage Functionalities</h1>
+
+<form method="POST">
+    <label for="functionality_name">Functionality Name:</label>
+    <input type="text" id="functionality_name" name="functionality_name" required>
+    
+    <label for="view_function_name">View Function Name:</label>
+    <input type="text" id="view_function_name" name="view_function_name" required>
+    
+    <label for="menu_type">Menu Type:</label>
+    <select id="menu_type" name="menu_type" required>
+        <option value="main">Main</option>
+        <option value="additional">Additional</option>
+    </select>
+    
+    <button type="submit">Add Functionality</button>
+</form>
+
+<h2>Existing Functionalities</h2>
+<ul>
+    {% for functionality in functionalities %}
+    <li>{{ functionality.name }} - View: {{ functionality.endpoint }} - Type: {{ functionality.menu_type }}</li>
+    {% endfor %}
+</ul>
+{% endblock %}

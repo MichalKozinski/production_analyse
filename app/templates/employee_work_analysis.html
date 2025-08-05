@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Employee Work Analysis</h1>
+
+<!-- Employee Selection -->
+<form method="GET" action="{{ url_for('employee_time_register.view_employee_work_analysis') }}">
+    <label for="employee_id">Select Employee:</label>
+    <select id="employee_id" name="employee_id">
+        {% for employee in employees %}
+        <option value="{{ employee.ID }}" {% if employee.ID == selected_employee.ID %}selected{% endif %}>
+            {{ employee.First_name }} {{ employee.Last_name }}
+        </option>
+        {% endfor %}
+    </select>
+
+    <label for="start_date">Start Date:</label>
+    <input type="date" id="start_date" name="start_date" value="{{ start_date }}" required>
+
+    <label for="end_date">End Date:</label>
+    <input type="date" id="end_date" name="end_date" value="{{ end_date }}" required>
+
+    <button type="submit">Update Analysis</button>
+</form>
+
+<!-- Display Selected Employee Info -->
+<h3>Employee: {{ selected_employee.First_name }} {{ selected_employee.Last_name }} (ID: {{ selected_employee.ID }})</h3>
+
+<!-- Work Analysis Graph -->
+<h2>Work Time Analysis</h2>
+{% if plot_url %}
+    <img src="data:image/png;base64,{{ plot_url }}" alt="Work Analysis Graph">
+{% else %}
+    <p>No work data available for the selected period.</p>
+{% endif %}
+
+{% endblock %}

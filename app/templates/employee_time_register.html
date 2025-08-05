@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Employee Time Register</h1>
+
+<!-- Filters Section -->
+<form method="GET" action="{{ url_for('employee_time_register.view_employee_time_register') }}">
+    <label for="start_date">Start Date:</label>
+    <input type="date" id="start_date" name="start_date" value="{{ start_date }}" required>
+
+    <label for="end_date">End Date:</label>
+    <input type="date" id="end_date" name="end_date" value="{{ end_date }}" required>
+
+    <label for="employee_id">Employee:</label>
+        <select id="employee_id" name="employee_id">
+            <option value="">All Employees</option>
+            {% for employee in employees %}
+            <option value="{{ employee.ID }}" {% if employee.ID|string == selected_employee|string %}selected{% endif %}>
+                {{ employee.First_name }} {{ employee.Last_name }}
+        </option>
+        {% endfor %}
+        </select>
+
+
+    <button type="submit">Filter</button>
+</form>
+
+<!-- Analysis Results Section -->
+<h2>Analysis Results</h2>
+<table class="styled-table">
+    <thead>
+        <tr>
+            <th>Employee Name</th>
+            <th>Total Hours Worked</th>
+            <th>Missing Days</th>
+            <th>Detail Work Time Analyze</th>  <!-- NEW COLUMN -->
+        </tr>
+    </thead>
+    <tbody>
+        {% for result in analysis_results %}
+        <tr>
+            <td>{{ result.employee_name }}</td>
+            <td>{{ result.total_hours }}</td>
+            <td>
+                {% if result.missing_days %}
+                <ul>
+                    {% for day in result.missing_days %}
+                    <li>{{ day }}</li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                None
+                {% endif %}
+            </td>
+            <td>
+                <a href="{{ url_for('employee_time_register.view_employee_work_analysis', employee_id=result.employee_id, start_date=start_date, end_date=end_date) }}">
+                    Check
+                </a>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<!-- Absence Management Section -->
+<h2>Absence Management</h2>
+<form method="POST" action="{{ url_for('employee_time_register.handle_absence') }}">
+    <label for="absence_employee_id">Employee:</label>
+    <select id="absence_employee_id" name="employee_id" required>
+        {% for employee in employees %}
+        <option value="{{ employee.ID }}">{{ employee.First_name }} {{ employee.Last_name }}</option>
+        {% endfor %}
+    </select>
+
+    <label for="absence_date">Date:</label>
+    <input type="date" id="absence_date" name="date" required>
+
+    <label for="absence_type">Type:</label>
+    <select id="absence_type" name="type" required>
+        <option value="Sick Leave">Sick Leave</option>
+        <option value="Vacation">Vacation</option>
+        <option value="Other">Other</option>
+    </select>
+
+    <button type="submit">Add Absence</button>
+</form>
+
+<!-- Error Logs Section -->
+<h2>Error Logs</h2>
+<table class="styled-table">
+    <thead>
+        <tr>
+            <th>Employee</th>
+            <th>Error Type</th>
+            <th>Timestamp</th>
+            <th>Details</th>
+            <th>Resolved</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for error in error_logs %}
+        <tr>
+            <td>{{ error.employee_name }}</td>
+            <td>{{ error.error_type }}</td>
+            <td>{{ error.timestamp }}</td>
+            <td>{{ error.details }}</td>
+            <td>
+                {% if error.resolved %}
+                ✅ Resolved
+                {% else %}
+                ❌ Unresolved
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        // Pobierz wszystkie pola typu date
+        document.querySelectorAll('input[type="date"]').forEach(function(input) {
+            if (input.value) {
+                // Konwersja na format YYYY-MM-DD
+                let date = new Date(input.value);
+                input.value = date.toISOString().split('T')[0];
+            }
+        });
+    });
+</script>
+
+{% endblock %}
+

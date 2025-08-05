@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h2>Add Employee</h2>
+<form method="POST" action="{{ url_for('add_employee.view_add_employee') }}">
+    <div>
+        <label for="first_name">First Name:</label>
+        <input type="text" id="first_name" name="first_name" required>
+    </div>
+    <div>
+        <label for="last_name">Last Name:</label>
+        <input type="text" id="last_name" name="last_name" required>
+    </div>
+    <div>
+        <label for="job_title">Job Title:</label>
+        <input type="text" id="job_title" name="job_title" required>
+    </div>
+    <div>
+        <label for="line">Line:</label>
+        <input type="text" id="line" name="line" required>
+    </div>
+    <div>
+        <label for="work_type">Work Type:</label>
+        <select id="work_type" name="work_type" required>
+            {% for work_type in work_types %}
+            <option value="{{ work_type.ID }}">{{ work_type.TypeName }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div>
+        <label for="phone">Phone:</label>
+        <input type="text" id="phone" name="phone" required>
+    </div>
+    <div>
+        <label for="email">Email:</label>
+        <input type="email" id="email" name="email" required>
+    </div>
+    <div>
+        <label for="id_number">ID Number:</label>
+        <input type="text" id="id_number" name="id_number" required>
+    </div>
+    <div>
+        <label for="hire_date">Hire Date:</label>
+        <input type="date" id="hire_date" name="hire_date" required>
+    </div>
+    <div>
+        <label for="system_user_id">System User ID (optional):</label>
+        <select id="system_user_id" name="system_user_id">
+            <option value="">None</option>
+            {% for user in users %}
+            <option value="{{ user['id'] }}">{{ user['username'] }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <button type="submit">Add Employee</button>
+</form>
+
+<h2>Current Employees</h2>
+<table class="employee-list">
+    <thead>
+        <tr>
+            <th>First Name</th>
+            <th>Last Name</th>
+            <th>Job Title</th>
+            <th>Line</th>
+            <th>Work Type</th>
+            <th>Phone</th>
+            <th>Email</th>
+            <th>Status</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for employee in employees %}
+        <tr>
+            <form method="POST" action="{{ url_for('add_employee.update_employee', employee_id=employee.ID) }}">
+                <td>{{ employee.First_name }}</td>
+                <td>{{ employee.Last_name }}</td>
+                <td><input type="text" name="job_title" value="{{ employee.Job_title }}"></td>
+                <td><input type="text" name="line" value="{{ employee.Line }}"></td>
+                <td>
+                    <select name="work_type">
+                        {% for work_type in work_types %}
+                        <option value="{{ work_type.ID }}" {% if work_type.ID|int == employee.WorkType|int %}selected{% endif %}>
+                            {{ work_type.TypeName }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </td>
+                <td><input type="text" name="phone" value="{{ employee.Phone }}"></td>
+                <td><input type="email" name="email" value="{{ employee.Email }}"></td>
+                <td>{{ employee.Status }}</td>
+                <td>
+                    <button type="submit">Update</button>
+                    {% if employee.Status == 'Active' %}
+                    <a href="{{ url_for('add_employee.deactivate_employee', employee_id=employee.ID) }}">Deactivate</a>
+                    {% else %}
+                    <a href="{{ url_for('add_employee.activate_employee', employee_id=employee.ID) }}">Activate</a>
+                    {% endif %}
+                </td>
+            </form>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

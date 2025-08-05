@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Manage Users</h1>
+<a href="{{ url_for('admin.manage_users') }}">Add New User</a>
+
+
+<form method="POST">
+    <label for="username_prefix">Username:</label>
+    <input type="text" id="username_prefix" name="username_prefix" placeholder="Enter username prefix">
+    <label for="company_domain">Company Domain:</label>
+    <select id="company_domain" name="company_domain">
+        {% for company in companies %}
+        <option value="{{ company.CompanyDomain }}">{{ company.CompanyDomain }}</option>
+        {% endfor %}
+    </select>
+    <label for="role">Role:</label>
+    <select id="role" name="role">
+        <option value="employee">Employee</option>
+        <option value="manager">Manager</option>
+    </select>
+    <button type="submit">Add User</button>
+</form>
+
+<!-- Existing user list -->
+<table>
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Username</th>
+            <th>Role</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for user in users %}
+        <tr>
+            <td>{{ user.id }}</td>
+            <td>{{ user.username }}</td>
+            <td>{{ user.role }}</td>
+            <td>{{ 'Yes' if user.is_active else 'No' }}</td>
+            <td>
+                <form method="post" style="display:inline;">
+                    <input type="hidden" name="user_id" value="{{ user.id }}">
+                    {% if user.is_active %}
+                    <input type="hidden" name="action" value="deactivate">
+                    <button type="submit">Deactivate</button>
+                    {% else %}
+                    <input type="hidden" name="action" value="activate">
+                    <button type="submit">Activate</button>
+                    {% endif %}
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Manage companies</h1>
+<a href="{{ url_for('admin.register_company') }}">Add new company</a>
+<table>
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Company name</th>
+            <th>Company domain</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for company in companies %}
+        <tr>
+            <td>{{ company['CompanyID'] }}</td>
+            <td>{{ company['CompanyName'] }}</td>
+            <td>{{ company['CompanyDomain'] }}</td>
+            <td>
+                <form action="{{ url_for('admin.delete_company_route', company_id=company['CompanyID']) }}" method="POST" style="display:inline;">
+                    <button type="submit" onclick="return confirm('You really want to delete company?');">Delete</button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

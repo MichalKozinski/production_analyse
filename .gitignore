@@ -1,1 +1,41 @@
-venv
+# Kompozytor
+/vendor/
+
+# System operacyjny
+.DS_Store
+Thumbs.db
+
+# Pliki środowiskowe
+.env
+
+# Pliki tymczasowe i cache
+*.log
+*.cache
+*.tmp
+*.bak
+*.swp
+
+# IDE
+.vscode/
+.idea/
+
+# Node (jeśli używasz np. do frontendu)
+node_modules/
+
+# PHPUnit
+phpunit.xml
+phpunit.xml.dist
+
+# Wyklucz wygenerowane pliki (np. z buildów)
+build/
+dist/
+
+# Apache / nginx
+*.conf
+
+# Inne pliki lokalne
+hashed_pass.py
+new_hashed_password
+
+# Git
+.gitignore

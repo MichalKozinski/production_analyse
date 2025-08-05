@@ -22,5 +22,3 @@ Timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 '''
 
 cursor.execute(query)
-cursor.close()
-connection.close()

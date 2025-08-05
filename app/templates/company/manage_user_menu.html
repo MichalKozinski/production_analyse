@@ -1,0 +1,183 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<h1>Manage menu for users</h1>
+
+<form id="menu-form" method="POST" action="{{ url_for('company.manage_user_menu') }}">
+    <label for="user">Choose user:</label>
+    <select name="user_id" id="user" required>
+        {% for user in users %}
+            <option value="{{ user.id }}" {% if user.id == selected_user_id %}selected{% endif %}>
+                {{ user.username }}
+            </option>
+        {% endfor %}
+    </select>
+
+    <fieldset>
+        <legend>Assign functionalities:</legend>
+        <ul id="assigned-menu-items">
+            {% if assigned_menu_items %}
+                {% for item in assigned_menu_items %}
+                    <li>
+                        {{ item.menu_item_name }}
+                        <button type="button" class="remove-btn" data-user-id="{{ selected_user_id }}" 
+                                data-menu-item-id="{{ item.menu_item_id }}">
+                            Delete
+                        </button>
+                    </li>
+                {% endfor %}
+            {% else %}
+                <p>No assigned functionalities</p>
+            {% endif %}
+        </ul>
+    </fieldset>
+
+    <fieldset>
+        <legend>Functionalities to choose:</legend>
+        <div id="available-menu-items">
+            {% if available_menu_items %}
+                {% for item in available_menu_items %}
+                    <div>
+                        <input type="checkbox" id="menu_item_{{ item.menu_item_id }}" name="menu_items"
+                               value="{{ item.menu_item_id }}">
+                        <label for="menu_item_{{ item.menu_item_id }}">{{ item.menu_item_name }}</label>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <p>No fuctionalities to choose</p>
+            {% endif %}
+        </div>
+    </fieldset>
+
+    <button type="button" id="save-menu">Save</button>
+</form>
+
+<script>
+    const userSelect = document.getElementById('user');
+    const saveButton = document.getElementById('save-menu');
+
+    let previousSelections = [];
+
+    function updateMenu(userId) {
+        fetch(`/company/get_user_menu/${userId}`)
+            .then(response => response.json())
+            .then(data => {
+                // Assigned fucntionalities
+                const assignedList = document.getElementById('assigned-menu-items');
+                assignedList.innerHTML = '';
+                if (data.assigned_menu_items && data.assigned_menu_items.length > 0) {
+                    data.assigned_menu_items.forEach(item => {
+                        const li = document.createElement('li');
+                        li.textContent = item.menu_item_name;
+
+                        const removeButton = document.createElement('button');
+                        removeButton.textContent = 'Usuń';
+                        removeButton.className = 'remove-btn';
+                        removeButton.dataset.userId = userId;
+                        removeButton.dataset.menuItemId = item.menu_item_id;
+
+                        li.appendChild(removeButton);
+                        assignedList.appendChild(li);
+                    });
+                } else {
+                    assignedList.innerHTML = '<p>No assigned functionalities</p>';
+                }
+
+                // Functionalities to assign
+                const availableDiv = document.getElementById('available-menu-items');
+                availableDiv.innerHTML = '';
+                if (data.available_menu_items && data.available_menu_items.length > 0) {
+                    data.available_menu_items.forEach(item => {
+                        const div = document.createElement('div');
+                        const checkbox = document.createElement('input');
+                        checkbox.type = 'checkbox';
+                        checkbox.id = `menu_item_${item.menu_item_id}`;
+                        checkbox.name = 'menu_items';
+                        checkbox.value = item.menu_item_id;
+
+                        const label = document.createElement('label');
+                        label.htmlFor = `menu_item_${item.menu_item_id}`;
+                        label.textContent = item.menu_item_name;
+
+                        div.appendChild(checkbox);
+                        div.appendChild(label);
+                        availableDiv.appendChild(div);
+                    });
+                } else {
+                    availableDiv.innerHTML = '<p>No available functionalities to assign</p>';
+                }
+
+                
+                // Save current choose state to compare during saving
+                previousSelections = data.assigned_menu_items.map(item => item.menu_item_id);
+            })
+            .catch(error => console.error('Error during downloading user', error));
+    }
+
+    // Service changing user
+    userSelect.addEventListener('change', function () {
+        const userId = this.value;
+        if (userId) {
+            updateMenu(userId);
+        }
+    });
+
+    // Save service
+    saveButton.addEventListener('click', function (event) {
+        event.preventDefault();
+
+        const form = document.getElementById('menu-form');
+        const formData = new FormData(form);
+        const userId = userSelect.value;
+
+        // Donload current state of choosing
+        const currentSelections = Array.from(formData.getAll('menu_items')).map(Number);
+
+        // check if somthing was changed
+        const hasChanges = currentSelections.length !== previousSelections.length ||
+            currentSelections.some(item => !previousSelections.includes(item));
+
+        if (!hasChanges) {
+            alert('No changes, form is not save');
+            return;
+        }
+
+        // Save
+        fetch(form.action, {
+            method: 'POST',
+            body: formData
+        })
+            .then(response => {
+                if (response.ok) {
+                    alert('User menu updated successfully');
+                    updateMenu(userId); // Refresh menu after save
+                } else {
+                    alert('Error during saving');
+                }
+            })
+            .catch(error => console.error('Error during saving menu', error));
+    });
+
+    // Delete functionalities service
+    document.addEventListener('click', function (event) {
+        if (event.target.classList.contains('remove-btn')) {
+            const userId = event.target.dataset.userId;
+            const menuItemId = event.target.dataset.menuItemId;
+
+            fetch(`/company/remove_user_menu_item/${userId}/${menuItemId}`, {
+                method: 'POST'
+            })
+                .then(response => {
+                    if (response.ok) {
+                        alert('Functionalitie remove successfully');
+                        updateMenu(userId); // refresh menu after deleting
+                    } else {
+                        alert('Error during deleting functionalitie');
+                    }
+                })
+                .catch(error => console.error('Error during deleting functionalitie', error));
+        }
+    });
+</script>
+
+{% endblock %}

@@ -1,22 +1,57 @@
+import random
+import string
 import mysql.connector
-from werkzeug.security import generate_password_hash
+from mysql.connector import Error
+from werkzeug.security import generate_password_hash, check_password_hash
 from flask_login import UserMixin
 from flask import flash
+#from app import db
 
 class User(UserMixin):
-    def __init__(self, id, username, password, role):
+    def __init__(self, id, username, password, role, is_active=True):
         self.id = id
         self.username = username
         self.password = password
         self.role = role
+        self._is_active = is_active
+
+    @property
+    def is_active(self):
+        return self._is_active 
+
 
 def get_db_connection():
     return mysql.connector.connect(
         host='localhost',
-        user='root',
+        user='flask_user',
         password='Knf_2291',
         database='mkoproject'
     )
+
+def set_user_active_status(user_id, is_active):
+    try:
+        connection = get_db_connection()
+        if connection is None:
+            raise Exception("Failed to connect to the database.")
+
+        cursor = connection.cursor()
+        sql_update_query = """
+        UPDATE users
+        SET is_active = %s
+        WHERE id = %s
+        """
+        cursor.execute(sql_update_query, (is_active, user_id))
+        connection.commit()
+        print(f"User ID {user_id} active status updated to {is_active}.")
+    except Error as e:
+        print(f"Error while updating user active status: {e}")
+        if connection:
+            connection.rollback()
+    finally:
+        if cursor:
+            cursor.close()
+        if connection and connection.is_connected():
+            connection.close()
 
 def get_user_by_id(user_id):
     conn = get_db_connection()
@@ -36,32 +71,46 @@ def get_user_by_username(username):
     user = cursor.fetchone()
     cursor.close()
     conn.close()
-
     if user:
-        print(f"User found: {user['username']}")
-        print(f"Stored password hash: {user['password']}")
-        return User(user['id'], user['username'], user['password'], user['role'])
-    return None
+        print(f"Fetched user: {user}")
+        return User(
+            id=user['id'],
+            username=user['username'],
+            password=user['password'],
+            role=user['role'],
+            is_active=bool(user['is_active'])  
+        )
+    return None                                     
 
-def add_user(username, password, role):
+def add_user(username, password, role, is_active=True):
     conn = get_db_connection()
     cursor = conn.cursor()
-    cursor.execute("INSERT INTO users (username, password, role) VALUES (%s, %s, %s)",
-                   (username, password, role))
+    cursor.execute(
+        "INSERT INTO users (username, password, role, is_active) VALUES (%s, %s, %s, %s)",
+        (username, password, role, is_active)
+    )
     conn.commit()
     cursor.close()
     conn.close()
 
 def create_initial_admin():
     if not get_user_by_username('admin'):
-        hashed_password = generate_password_hash('adminpassword', method='sha256')
+        hashed_password = generate_password_hash('adminpassword', method='pbkdf2:sha256')
         add_user('admin', hashed_password, 'admin')
 
+def generate_temporary_password(length=12):
+    """Generate password """
+    characters = string.ascii_letters + string.digits + string.punctuation
+    return ''.join(random.choice(characters) for i in range(length))
+
 def create_company(company_name, domain):
+
+    if domain.startswith('@'):
+        flash('Domain should not start with "@". Please enter the domain in the format "domena.com".', 'error')
+        return
     conn = get_db_connection()
     cursor = conn.cursor()
 
-    # Sprawdzanie, czy firma już istnieje
     cursor.execute("SELECT * FROM companies WHERE CompanyDomain = %s", (domain,))
     existing_company = cursor.fetchone()
     
@@ -71,14 +120,12 @@ def create_company(company_name, domain):
         return
         
     
-    # Dodawanie nowej firmy
     cursor.execute("INSERT INTO companies (CompanyName, CompanyDomain) VALUES (%s, %s)", (company_name, domain))
     conn.commit()
     
-    # Pobieranie ID nowo utworzonej firmy
+
     company_id = cursor.lastrowid
     
-    # Automatyczne tworzenie tabel dla nowej firmy
     cursor.execute(f"""
         CREATE TABLE activities_{company_id} (
             ActivityID INT AUTO_INCREMENT PRIMARY KEY,
@@ -97,9 +144,19 @@ def create_company(company_name, domain):
             First_name VARCHAR(255),
             Last_name VARCHAR(255),
             Job_title VARCHAR(255),
-            Line INT
+            Line INT,
+            WorkType INT UNSIGNED DEFAULT NULL,  -- Added column for work type
+            Phone VARCHAR(512),
+            Email VARCHAR(512),
+            IDnumber VARCHAR(512),
+            Hire_date DATE,
+            System_user_id INT DEFAULT NULL,
+            FOREIGN KEY (System_user_id) REFERENCES users(ID) ON DELETE SET NULL,
+            FOREIGN KEY (WorkType) REFERENCES work_types(ID) ON DELETE SET NULL ON UPDATE CASCADE
         )
     """)
+
+
     
     cursor.execute(f"""
         CREATE TABLE lines_tables_{company_id} (
@@ -161,11 +218,13 @@ def create_company(company_name, domain):
     """)
 
     cursor.execute(f"""
-        CREATE TABLE workplaces_{company_id}(
+        CREATE TABLE workplaces_{company_id} (
             WorkplaceID INT AUTO_INCREMENT PRIMARY KEY,
             LineID INT,
-            CONSTRAINT fk_LineID
-                FOREIGN KEY (LineID) REFERENCES lines_table_{company_id}(LineID),
+            CONSTRAINT fk_LineID_{company_id}
+                FOREIGN KEY (LineID) REFERENCES lines_tables_{company_id}(LineID)
+                ON DELETE CASCADE
+                ON UPDATE CASCADE,
             CurrentScanerUser1 INT,
             CurrentScanerUser2 INT,
             CurrentScanerUser3 INT,
@@ -177,7 +236,7 @@ def create_company(company_name, domain):
     cursor.execute(f"""
         CREATE TABLE production_plan_{company_id} (
             ID INT AUTO_INCREMENT PRIMARY KEY,
-            Order TEXT,
+            OrderName TEXT,
             State TEXT,
             Offer TEXT,
             Client TEXT,
@@ -206,4 +265,110 @@ def create_company(company_name, domain):
     cursor.close()
     conn.close()
 
-    flash('Company and related tables created successfully.')
+    temporary_password = generate_temporary_password()
+
+    hashed_password = generate_password_hash(temporary_password, method='pbkdf2:sha256')
+
+    admin_username = f"admin@{domain}"
+
+    add_user(admin_username, hashed_password, 'company_admin')
+
+    flash(f"User {admin_username} has been created with a temporary password: {temporary_password}. Please change the password upon first login.", 'info')
+
+    flash('Company and related tables created successfully.', 'success')
+
+def get_all_companies():
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+    query = "SELECT * FROM companies"
+    cursor.execute(query)
+    companies = cursor.fetchall()
+    cursor.close()
+    conn.close()
+    return companies
+
+def delete_company(company_id):
+    conn = get_db_connection()
+    cursor = conn.cursor()
+
+    try:
+        cursor.execute("SELECT CompanyDomain FROM companies WHERE CompanyID = %s", (company_id,))
+        result = cursor.fetchone()
+        if result is None:
+            flash(f"Company with ID {company_id} does not exist.", 'error')
+            return
+        company_domain = result[0]
+        cursor.execute("DELETE FROM users WHERE username LIKE %s", (f"%@{company_domain}",))
+        tables_to_drop = [
+            f"activities_{company_id}",
+            f"employees_{company_id}",
+            f"workplaces_{company_id}",
+            f"lines_tables_{company_id}",
+            f"production_plan_{company_id}"
+        ]
+        for table in tables_to_drop:
+            cursor.execute(f"DROP TABLE IF EXISTS {table}")
+        cursor.execute("DELETE FROM companies WHERE CompanyID = %s", (company_id,))
+        conn.commit()
+        flash(f"Company with ID {company_id} and all related data have been deleted successfully.", 'success')
+
+    except Exception as e:
+        conn.rollback()
+        flash(f"An error occurred while deleting the company: {str(e)}", 'error')
+
+    finally:
+        cursor.close()
+        conn.close()
+
+
+def get_users_by_company(domain):
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+    query = "SELECT * FROM users WHERE username LIKE %s"
+    cursor.execute(query, (f"%@{domain}",))
+    users = cursor.fetchall()
+    cursor.close()
+    conn.close()
+    return users
+
+def get_all_users():
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+    cursor.execute("SELECT * FROM users")
+    users = cursor.fetchall()
+    cursor.close()
+    conn.close()
+    return users
+
+def delete_user_by_id(user_id):
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    query = "DELETE FROM users WHERE id = %s"
+    cursor.execute(query, (user_id,))
+    conn.commit()
+    cursor.close()
+    conn.close()
+
+def update_user_password(user_id, new_hashed_password):
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    query = "UPDATE users SET password = %s WHERE id = %s"
+    cursor.execute(query, (new_hashed_password, user_id))
+    conn.commit()
+    cursor.close()
+    conn.close()
+
+def get_all_menu_items(role):
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+    if role == 'system_admin':
+        # only functions for admin
+        query = "SELECT id, name, endpoint FROM menu_items WHERE endpoint LIKE 'admin.%'"
+    else:
+        # all functions
+        query = "SELECT id, name, endpoint FROM menu_items"
+    cursor.execute(query)
+    menu_items = cursor.fetchall()
+    cursor.close()
+    connection.close()
+    return menu_items
